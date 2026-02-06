@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion d'images</title>
+  <style>
+    /* Reset basique */
+	* {
+	  box-sizing: border-box;
+	  margin: 0;
+	  padding: 0;
+	}
+
+	body {
+	  font-family: Arial, sans-serif;
+	  background: #0f172a;
+	  color: #000;
+	  display: flex;
+	  flex-direction: column;
+	  min-height: 100vh;
+	}
+
+	/* Wrapper central */
+	.wrapper {
+	  display: flex;
+	  flex-wrap: wrap;
+	  justify-content: center;
+	  gap: 20px;
+	  padding: 20px 10px;
+	}
+
+	/* Containers des modules */
+	.container {
+	  background: #ccc; 
+	  border: 1px solid rgba(255,255,255,.06);
+	  border-radius: 18px;
+	  padding: 20px 30px;
+	  text-align: center;
+	  box-shadow: 2px 2px 5px rgba(200,200,200,0.2), -2px -2px 5px rgba(200,200,200,0.2);
+	  max-width: 480px;
+	  width: 100%;
+	}
+
+	/* Titres */
+	h2 { margin-bottom: 30px; }
+
+	/* Inputs & buttons */
+	label, select, input, button { 
+	  display: block; 
+	  width: 100%; 
+	  margin: 8px 0; 
+	  padding: 6px; 
+	  border-radius: 6px; 
+	  border: none; 
+	  font-size: 14px; 
+	}
+
+	button {
+	  cursor: pointer;
+	  background: #28a745;
+	  color: white;
+	  font-size: 16px;
+	}
+	button:hover {
+	  background: #1e7e34;
+	}
+
+	/* Images */
+	img {
+	  max-width: 100%;
+	  margin-top: 10px;
+	  border-radius: 6px;
+	}
+
+	/* Notification */
+	.notification {
+	  position: fixed;
+	  bottom: 20px;
+	  right: 20px;
+	  background: #323232;
+	  color: #fff;
+	  padding: 10px 20px;
+	  border-radius: 6px;
+	  opacity: 0;
+	  pointer-events: none;
+	  transition: opacity 0.4s ease;
+	}
+	.notification.show { 
+	  opacity: 1;
+	  pointer-events: auto;
+	}
+
+	/* Boutons de largeur */
+	.width-buttons { 
+	  display: flex; 
+	  justify-content: center;
+	  gap: 10px;
+	  margin-bottom: 8px; 
+	}
+	.width-buttons button { flex: 1; }
+
+	/* Groupe de boutons */
+	.button-group { 
+	  display: flex;
+	  gap: 10px; 
+	}
+	.button-group button.cancel { background: #dc3545; }
+
+	/* Drop zone */
+	.drop-zone {
+	  border: 2px dashed #007BFF;
+	  padding: 20px;
+	  border-radius: 6px;
+	  cursor: pointer;
+	  margin-bottom: 8px;
+	}
+
+	/* Nom du fichier */
+	.file-name {
+	  font-size: 14px;
+	  margin: 22px 0 8px 0;
+	  display: none;
+	  align-items: center;
+	  justify-content: center;
+	}
+	.file-name::before,
+	.file-name::after {
+	  content: '';
+	  flex: 1;
+	  height: 1px;
+	  background: #888;
+	  margin: 0 8px;
+	}
+
+	/* Preview image */
+	.preview-img {
+	  margin-top: 4px;
+	  border-radius: 6px;
+	  max-width: 100%;
+	}
+
+	/* Footer */
+	footer {
+	  margin-top: auto;
+	  text-align: center;
+	  padding: 10px 0;
+	  color: #fff;
+	  width: 100%;
+	  background: #0f172a;
+	  border-top: 1px solid #444;
+	}
+
+  </style>
+</head>
+<body>
+<div class="wrapper">
+	<!-- Compression -->
+	<div class="container">
+	  <h2>🖼️ Compression d'image</h2>
+	  <div id="compress_dropZone" class="drop-zone" >
+		Glissez-déposez votre image ici<br>ou cliquez pour sélectionner
+	  </div>
+	  <input type="file" id="compressInput" accept="image/*" style="display:none;">
+	  <label>
+		Largeur max (px, vide = original):
+		<input type="number" id="compressWidth" autocomplete="off">
+	  </label>
+	  <div class="width-buttons">
+		<button type="button" onclick="adjustWidth(0.5)">Divise par 2</button>
+		<button type="button" onclick="adjustWidth(0.1)">Divise par 10</button>
+	  </div>
+	  <label>
+		Qualité :
+		<input type="range" id="compressQuality" min="0" max="1" step="0.05" value="0.8" autocomplete="off">
+		<span id="compressQualityValue">0.8</span>
+	  </label>
+	  <div class="button-group">
+		<button onclick="compressImage()">📥 Compresser</button>
+		<button class="cancel" onclick="cancelCompression()">✖ Annuler</button>
+	  </div>
+	  <div id="compressFileName" class="file-name "> </div>
+	  <img id="compressPreview" class="preview-img" src="">
+	  
+	</div>
+
+	<!-- Conversion -->
+	<div class="container">
+	  <h2>🔄 Conversion de format</h2>
+	  <div id="convert_dropZone"  class="drop-zone" >
+		Glissez-déposez votre image ici<br>ou cliquez pour sélectionner
+	  </div>
+	  <input type="file" id="convertInput" accept="image/*" style="display:none;">
+	  <label>
+		Format de sortie:
+		<select id="convertFormat">
+		  <option value="image/jpeg">JPEG</option>
+		  <option value="image/png">PNG</option>
+		  <option value="image/webp">WebP</option>
+		</select>
+	  </label>
+	  <label>
+		Qualité :
+		<input type="range" id="convertQuality" min="0" max="1" step="0.05" value="0.8">
+		<span id="convertQualityValue">0.8</span>
+	  </label>
+	  <div class="button-group">
+		<button onclick="convertImage()">📥 Convertir</button>
+		<button class="cancel" onclick="cancelConversion()">✖ Annuler</button>
+	  </div>
+	  <div id="convertFileName" class="file-name"></div>
+	  <img id="convertPreview" class="preview-img" src="">
+	</div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+
+<footer class="footer">
+  Fait avec ❤️ par ...
+</footer>
+
+<script>
+  // Notification
+  function showNotification(msg) {
+    const notification = document.getElementById("notification");
+    notification.textContent = msg;
+    notification.classList.add("show");
+    setTimeout(() => notification.classList.remove("show"), 2500);
+  }
+
+  // ---------------- Compression ----------------
+  let compressData = null;
+  let compressOriginalWidth = null;
+  const compressInput = document.getElementById("compressInput");
+  const compressDropZone = document.getElementById("compress_dropZone");
+  const compressWidthInput = document.getElementById("compressWidth");
+  const compressQualitySlider = document.getElementById("compressQuality");
+  const compressQualityValue = document.getElementById("compressQualityValue");
+  const compressPreview = document.getElementById("compressPreview");
+  const compressName = document.getElementById("compressFileName");
+
+  compressQualitySlider.addEventListener("input", () => {
+    compressQualityValue.textContent = compressQualitySlider.value;
+  });
+
+  compressDropZone.addEventListener("click", () => compressInput.click());
+  compressDropZone.addEventListener("dragover", e => { e.preventDefault(); compressDropZone.style.background="#e0f0ff"; });
+  compressDropZone.addEventListener("dragleave", e => { e.preventDefault(); compressDropZone.style.background=""; });
+  compressDropZone.addEventListener("drop", e => { e.preventDefault(); compressDropZone.style.background=""; if(e.dataTransfer.files[0]) loadCompressImage(e.dataTransfer.files[0]); });
+  compressInput.addEventListener("change", e => { if(e.target.files[0]) loadCompressImage(e.target.files[0]); });
+
+
+	window.addEventListener("load", () => {
+		compressWidth.value = "";
+		compressQuality.value = 0.8;  // valeur par défaut
+		compressQualityValue.textContent = compressQuality.value;
+
+		convertQuality.value = 0.8;  // slider conversion
+		convertQualityValue.textContent = convertQuality.value;
+	});
+
+
+  function loadCompressImage(file){
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      compressData = ev.target.result;
+      const img = new Image();
+      img.src = compressData;
+      img.onload = ()=>{
+        compressOriginalWidth = img.width;
+        compressWidthInput.value = compressOriginalWidth;
+        compressPreview.src = compressData;
+		compressName.style.display = "flex";  // ou "block"
+		document.getElementById("compressFileName").textContent = `Fichier: ${file.name}`;
+        showNotification(`Image chargée: ${img.width}x${img.height}px`);
+      };
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function adjustWidth(factor){
+    if(!compressOriginalWidth) return;
+    compressWidthInput.value = Math.round(compressOriginalWidth*factor);
+  }
+
+  function compressImage(){
+    if(!compressData) return showNotification("⚠️ Chargez une image !");
+    const maxWidth = parseInt(compressWidthInput.value) || null;
+    const quality = parseFloat(compressQualitySlider.value) || 0.8;
+    const img = new Image();
+    img.src = compressData;
+    img.onload = ()=>{
+      const ratio = maxWidth && img.width>maxWidth ? maxWidth/img.width : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width*ratio;
+      canvas.height = img.height*ratio;
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      canvas.toBlob(blob=>{
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "compressed_image.jpg";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showNotification("✅ Image compressée téléchargée !");
+      }, "image/jpeg", quality);
+    };
+  }
+
+  function cancelCompression(){
+    compressData=null;
+    compressOriginalWidth=null;
+    compressInput.value="";
+    compressWidthInput.value="";
+    compressPreview.src="";
+	compressName.style.display = "none";
+    showNotification("❌ Compression annulée");
+  }
+
+  // ---------------- Conversion ----------------
+  let convertData = null;
+  const convertInput = document.getElementById("convertInput");
+  const convertDropZone = document.getElementById("convert_dropZone");
+  const convertPreview = document.getElementById("convertPreview");
+  const convertQualitySlider = document.getElementById("convertQuality");
+  const convertQualityValue = document.getElementById("convertQualityValue");
+  const convertFormat = document.getElementById("convertFormat");
+
+  convertQualitySlider.addEventListener("input", () => {
+    convertQualityValue.textContent = convertQualitySlider.value;
+  });
+
+  convertDropZone.addEventListener("click", () => convertInput.click());
+  convertDropZone.addEventListener("dragover", e => { e.preventDefault(); convertDropZone.style.background="#e0f0ff"; });
+  convertDropZone.addEventListener("dragleave", e => { e.preventDefault(); convertDropZone.style.background=""; });
+  convertDropZone.addEventListener("drop", e => { e.preventDefault(); convertDropZone.style.background=""; if(e.dataTransfer.files[0]) loadConvertImage(e.dataTransfer.files[0]); });
+  convertInput.addEventListener("change", e => { if(e.target.files[0]) loadConvertImage(e.target.files[0]); });
+
+	function loadConvertImage(file){
+	  const reader = new FileReader();
+	  reader.onload = ev => {
+		convertData = ev.target.result;
+		const img = new Image();
+		img.src = convertData;
+		img.onload = () => {
+		  convertPreview.src = convertData;
+		  const convertName = document.getElementById("convertFileName");
+		  convertName.textContent = `Fichier: ${file.name}`;
+		  convertName.style.display = "flex"; // ou "block"
+		  showNotification(`Image chargée: ${img.width}x${img.height}px`);
+		};
+	  };
+	  reader.readAsDataURL(file);
+	}
+	
+	function convertImage(){
+		if(!convertData) return showNotification("⚠️ Chargez une image !");
+		const format = convertFormat.value;
+		const quality = parseFloat(convertQualitySlider.value) || 0.8;
+		const img = new Image();
+		img.src = convertData;
+		img.onload = () => {
+		  const canvas = document.createElement("canvas");
+		  canvas.width = img.width;
+		  canvas.height = img.height;
+		  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+		  canvas.toBlob(blob => {
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = `converted_image.${format.split("/")[1]}`;
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+			URL.revokeObjectURL(url);
+			showNotification("✅ Image convertie téléchargée !");
+		  }, format, quality);
+		};
+	}
+
+
+	function cancelConversion(){
+	  convertData=null;
+	  convertInput.value="";
+	  convertPreview.src="";
+	  const convertName = document.getElementById("convertFileName");
+	  convertName.style.display = "none";  // masque le nom du fichier
+	  showNotification("❌ Conversion annulée");
+	}
+</script>
+</body>
+</html>
